@@ -52,7 +52,7 @@ contract SwapAppTesting is Test {
 
         uint256 usdtBefore = IERC20(usdc).balanceOf(user);
         uint256 wethBefore = IERC20(weth).balanceOf(user);
-        swapApp.swapTokens(amountIn, amountOutMin, msg.sender, path, deadline);
+        swapApp.swapTokens(amountIn, amountOutMin, user, path, deadline);
         uint256 usdtAfter = IERC20(usdc).balanceOf(user);
         uint256 wethAfter = IERC20(weth).balanceOf(user);
 
@@ -81,7 +81,12 @@ contract SwapAppTesting is Test {
         swapApp.addLiquidityJustWithOneToken(amountIn, amountOutMin, path, amountAMin, amountBMin, deadline);
 
 
-        //conditions
+        //TODO: conditions
         vm.stopPrank();
+    }
+
+    function testRemoveliquidity()  external {
+        //add liquidity
+        //remove liquidity
     }
 }

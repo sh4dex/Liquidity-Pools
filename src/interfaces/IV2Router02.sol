@@ -55,4 +55,32 @@ interface IV2Router02 {
         address to,
         uint deadline
     ) external returns (uint amountA, uint amountB, uint liquidity);
+
+
+    /**
+     * @param tokenA  a
+     * @param tokenB  a
+     * @param liquidity a 
+     * @param amountAMin  a
+     * @param amountBMin  a
+     * @param to  a
+     * @param deadline  a
+     * @return amountA a
+     * @return amountB a
+     */
+    function removeLiquidity(
+        address tokenA,
+        address tokenB,
+        uint liquidity,
+        uint amountAMin,
+        uint amountBMin,
+        address to,
+        uint deadline
+    ) external returns (uint amountA, uint amountB);
+
+    /**
+     * @return factory address
+     */
+    function factory() external pure returns (address);
+
 }

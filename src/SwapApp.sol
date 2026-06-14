@@ -4,6 +4,7 @@ pragma solidity 0.8.33;
 
 import {IV2Router02} from "./interfaces/IV2Router02.sol";
 import {IERC20} from "../lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol";
+import {IV2Factory} from "./interfaces/IV2Factory.sol";
 import {SafeERC20} from "../lib/openzeppelin-contracts/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /**
@@ -17,13 +18,19 @@ import {SafeERC20} from "../lib/openzeppelin-contracts/contracts/token/ERC20/uti
  */
 contract SwapApp {
 
+    //TODO: fees, add fee for contract owner & eth functions
+
     using SafeERC20 for IERC20;
 
     /// @notice Address of the deployed Uniswap V2 Router02 used for all swaps and liquidity operations.
     address public V2router02Address;
-
+    address public V2factoryAddress;
     address Token1;
     address Token2;
+
+    event RemovedLiquidity(
+        uint256 amountA, address tokenA, uint256 amountB, address tokenB
+    );
 
     /**
      * @notice Emitted after a successful token swap via `swapTokens`.
@@ -57,6 +64,7 @@ contract SwapApp {
      */
     constructor(address v2Router02Address_, address token1_, address token2_) {
         V2router02Address = v2Router02Address_;
+        V2factoryAddress = IV2Router02(V2router02Address).factory();
         Token1 = token1_;
         Token2 = token2_;
     }
@@ -102,13 +110,19 @@ contract SwapApp {
      * @param amountIn_     Total amount of Token1 the caller wants to deploy as liquidity.
      *                      Half is kept as Token1; half is swapped for Token2.
      * @param amountOutMin_ Minimum amount of Token2 to receive from the internal swap.
-     *                      Protects against excessive slippage on step 1.
-     * @param path_         Swap route for the internal Token1 → Token2 swap (passed to `swapTokens`).
+     *                      Swap route for the internal Token1 → Token2 swap (passed to `swapTokens`).
      * @param amountAMin_   Minimum amount of Token1 that must be deposited into the pool (slippage guard).
      * @param amountBMin_   Minimum amount of Token2 that must be deposited into the pool (slippage guard).
      * @param deadline_     Unix timestamp after which both the swap and the liquidity addition revert.
      */
-    function addLiquidityJustWithOneToken(uint256 amountIn_, uint256 amountOutMin_, address[] memory path_, uint amountAMin_, uint amountBMin_, uint deadline_) external {
+    function addLiquidityJustWithOneToken(
+        uint256 amountIn_,
+        uint256 amountOutMin_,
+        address[] memory path_,
+        uint amountAMin_,
+        uint amountBMin_,
+        uint deadline_
+    ) external returns(uint) {
         uint256 swap_amount = amountIn_ / 2;
         IERC20(Token1).safeTransferFrom(msg.sender, address(this), swap_amount);
         uint256 swapped_amount = swapTokens(swap_amount, amountOutMin_, address(this), path_, deadline_);
@@ -116,5 +130,20 @@ contract SwapApp {
         IERC20(Token2).approve(V2router02Address, swapped_amount);
         (uint amountA, uint amountB, uint lpTokenAmount) = IV2Router02(V2router02Address).addLiquidity(Token1, Token2, swap_amount, swapped_amount, amountAMin_, amountBMin_, msg.sender, deadline_);
         emit AddLiquidity(Token1, amountA, Token2, amountB, lpTokenAmount);
+        return lpTokenAmount;
+    }
+
+    /**
+     * 
+     * @param deadline_ a
+     * @param amountAMin_ a
+     * @param amountBMin_ a
+     * @param lpTokensAmount_ a
+     */
+    function removeLiquidity(uint256 deadline_, uint amountAMin_, uint amountBMin_, uint lpTokensAmount_, address to_)  external{
+        address lpTokenAddress = IV2Factory(V2factoryAddress).getPair(Token1, Token2); 
+        IERC20(lpTokenAddress).approve(V2router02Address, lpTokensAmount_);
+        (uint amountA, uint amountB) = IV2Router02(V2router02Address).removeLiquidity(Token1, Token2, lpTokensAmount_, amountAMin_, amountBMin_, to_, deadline_);
+        emit RemovedLiquidity(amountA, Token1, amountB, Token2);
     }
 }
