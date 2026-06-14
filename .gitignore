@@ -1,0 +1,22 @@
+# Foundry
+out/
+cache/
+broadcast/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Dependencies (managed by forge)
+# lib/ is typically committed, remove below line if you want to ignore it
+# lib/
+
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
